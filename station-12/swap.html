@@ -543,15 +543,16 @@
     </div>
     <button class="share-btn" id="shareBtn">📤 Share</button>
     <button class="share-btn" id="shareAppBtn" style="background:rgba(255,255,255,0.18);">📲 Share App</button>
+    <button class="share-btn" id="dirBtn" style="background:rgba(22,163,74,0.3);">↩️ Res→E12</button>
     <button class="share-btn" id="reswapBtn" style="background:rgba(37,99,235,0.25);">🔄 Res→Res</button>
     <button class="reset-btn" id="resetBtn">Reset</button>
   </div>
   <!-- Normal mode: Engine # → Reserve # -->
   <div class="unit-row" id="unitRowNormal">
-    <span class="unit-label">Eng #</span>
+    <span class="unit-label" id="engLabel">Eng #</span>
     <input class="unit-num-input" id="unitFromInput" placeholder="E12" type="text" style="max-width:90px" />
-    <span class="unit-arrow-txt">→</span>
-    <span class="unit-label">Res #</span>
+    <span class="unit-arrow-txt" id="unitArrow">→</span>
+    <span class="unit-label" id="resLabel">Res #</span>
     <input class="unit-num-input" id="unitToInput" placeholder="402" type="text" style="max-width:90px" />
   </div>
   <!-- Re-swap mode: Res → Res -->
@@ -583,7 +584,7 @@
   <div class="legend-title">Status Key</div>
   <div class="legend-items">
     <div class="legend-item"><span class="legend-badge check">✓</span><span>Moved over</span></div>
-    <div class="legend-item"><span class="legend-badge res">RES</span><span>Reserve had it</span></div>
+    <div class="legend-item"><span class="legend-badge res">RES</span><span id="legendRes">Reserve had it</span></div>
     <div class="legend-item"><span class="legend-badge lot">LOT</span><span>Left on truck</span></div>
     <div class="legend-item"><span class="legend-badge na">N/A</span><span>Not available</span></div>
     <div class="legend-item"><span class="legend-badge oos">OOS</span><span>Out of service</span></div>
@@ -654,7 +655,7 @@
     <div class="picker-item-name" id="pickerItemName"></div>
     <div class="picker-opts">
       <button class="picker-opt" data-status="res" type="button">
-        <span class="picker-opt-label">Reserve had it</span>
+        <span class="picker-opt-label" id="pickerResLabel">Reserve had it</span>
         <span class="picker-opt-abbr">RES</span>
       </button>
       <button class="picker-opt" data-status="lot" type="button">
@@ -934,6 +935,7 @@ if (!state.driver) state.driver = "";
 if (!Array.isArray(state.customItems)) state.customItems = [];
 if (!Array.isArray(state.photos)) state.photos = [];
 if (!state.startedAt) state.startedAt = new Date().toISOString();
+if (state.direction !== "back") state.direction = "out";
 // Backward compat: old skipped entries with no itemStatus → default RES
 state.skipped.forEach(k => { if (!state.itemStatus[k]) state.itemStatus[k] = "res"; });
 
@@ -1101,10 +1103,28 @@ function updateProgress() {
 }
 
 // ── Unit number inputs ───────────────────────────────────────────
+// Direction: "out" = Engine → Reserve, "back" = Reserve → Engine.
+function unitLabels() {
+  const eng = state.fromEngine || "Engine";
+  const res = state.reserveTo ? `Res Eng ${state.reserveTo}` : "Reserve";
+  return state.direction === "back" ? { from: res, to: eng } : { from: eng, to: res };
+}
+function applyDirection() {
+  const back = state.direction === "back";
+  // Reorder the unit row so it reads left-to-right in the swap direction.
+  const order = back ? ["resLabel","unitToInput","unitArrow","engLabel","unitFromInput"]
+                     : ["engLabel","unitFromInput","unitArrow","resLabel","unitToInput"];
+  order.forEach((id, i) => { const el = document.getElementById(id); if (el) el.style.order = i; });
+  const had = `${unitLabels().to} already had it`;
+  document.getElementById("legendRes").textContent = back ? had : "Reserve had it";
+  document.getElementById("pickerResLabel").textContent = back ? had : "Reserve had it";
+  const btn = document.getElementById("dirBtn");
+  btn.textContent = back ? `🚒 ${state.fromEngine || "E12"}→Res` : `↩️ Res→${state.fromEngine || "E12"}`;
+}
 function updateHeaderSub() {
+  applyDirection();
   if (reswapMode) return;
-  const from = state.fromEngine || "Engine";
-  const to = state.reserveTo ? `Res ${state.reserveTo}` : "Reserve";
+  const { from, to } = unitLabels();
   document.querySelector(".header-sub").textContent = `${from} → ${to}`;
 }
 
@@ -1271,8 +1291,8 @@ document.getElementById("completeBtn").addEventListener("click", () => {
 
   const fmt = d => new Date(d).toLocaleString("en-US", { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
 
-  const fromUnit = reswapMode ? (reswapState.fromRes ? `Res ${reswapState.fromRes}` : "Reserve") : (state.fromEngine || "Engine");
-  const toUnit   = reswapMode ? (reswapState.toRes   ? `Res ${reswapState.toRes}`   : "New Reserve") : (state.reserveTo ? `Res ${state.reserveTo}` : "Reserve");
+  const fromUnit = reswapMode ? (reswapState.fromRes ? `Res ${reswapState.fromRes}` : "Reserve") : unitLabels().from;
+  const toUnit   = reswapMode ? (reswapState.toRes   ? `Res ${reswapState.toRes}`   : "New Reserve") : unitLabels().to;
 
   document.getElementById("doneSub").innerHTML = `${fromUnit} → ${toUnit}<br>Equipment transferred. Ready to roll.`;
   document.getElementById("doneTime").textContent = "Completed " + fmt(now.toISOString());
@@ -1358,9 +1378,8 @@ function buildShareText() {
     return report("🔄", fromLabel, toLabel, reswapState, reswapItems(), reswapState.notes);
   }
 
-  const fromEngineLabel = state.fromEngine || "Engine";
-  const toLabel = state.reserveTo ? `Res Eng ${state.reserveTo}` : "Reserve";
-  return report("🚒", fromEngineLabel, toLabel, state, null, state.notes);
+  const { from, to } = unitLabels();
+  return report(state.direction === "back" ? "↩️" : "🚒", from, to, state, null, state.notes);
 }
 
 function shareSwap() {
@@ -1450,6 +1469,29 @@ document.getElementById("shareAppBtn").addEventListener("click", () => {
   }
 });
 
+// ── Direction toggle: E12 → Reserve / Reserve → E12 ──────────────
+document.getElementById("dirBtn").addEventListener("click", () => {
+  if (reswapMode) exitReswapMode();
+  const goingBack = state.direction !== "back";
+  const eng = state.fromEngine || "E12";
+  const res = state.reserveTo ? `Res ${state.reserveTo}` : "the reserve";
+  const msg = goingBack
+    ? `Start swap BACK: ${res} → ${eng}?\n\nThis starts a fresh checklist. Share the current one first if you still need it.`
+    : `Switch to ${eng} → Reserve?\n\nThis starts a fresh checklist. Share the current one first if you still need it.`;
+  const hasProgress = state.checked.length || state.skipped.length || (state.notes || "").trim();
+  if (hasProgress && !confirm(msg)) return;
+  state = { checked: [], skipped: [], itemStatus: {}, notes: "", completedAt: null, fromEngine: state.fromEngine, reserveTo: state.reserveTo, officer: state.officer, driver: state.driver, customItems: [], photos: [], direction: goingBack ? "back" : "out", startedAt: new Date().toISOString() };
+  saveState();
+  notesEl.value = "";
+  if (typeof renderPhotos === "function") renderPhotos();
+  document.getElementById("doneOverlay").classList.remove("show");
+  updateHeaderSub();
+  renderCustomItems();
+  buildUI();
+  updateProgress();
+  window.scrollTo(0, 0);
+});
+
 // Wire buttons
 document.getElementById("reswapBtn").addEventListener("click", enterReswapMode);
 document.getElementById("doneReswapBtn").addEventListener("click", enterReswapMode);
@@ -1465,7 +1507,7 @@ document.getElementById("resetBtn").addEventListener("click", () => {
     reswapToEl.value = "";
     notesEl.value = "";
   } else {
-    state = { checked: [], skipped: [], itemStatus: {}, notes: "", completedAt: null, fromEngine: state.fromEngine, reserveTo: state.reserveTo, officer: state.officer, driver: state.driver, customItems: [], photos: [], startedAt: new Date().toISOString() };
+    state = { checked: [], skipped: [], itemStatus: {}, notes: "", completedAt: null, fromEngine: state.fromEngine, reserveTo: state.reserveTo, officer: state.officer, driver: state.driver, customItems: [], photos: [], direction: state.direction, startedAt: new Date().toISOString() };
     saveState();
     notesEl.value = "";
     renderPhotos();
