@@ -76,6 +76,9 @@
     font-size: 12px;
     font-weight: 600;
   }
+  header.app .shift-toggle { display: inline-flex; margin-left: auto; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 3px; gap: 2px; flex-shrink: 0; }
+  header.app .shift-toggle button { border: none; background: transparent; color: white; font-family: inherit; font-size: 14px; font-weight: 800; width: 34px; height: 30px; border-radius: 999px; cursor: pointer; opacity: 0.7; }
+  header.app .shift-toggle button.on { background: white; color: var(--red); opacity: 1; }
   main { padding: 16px 14px 80px; max-width: 720px; margin: 0 auto; }
   section {
     background: var(--panel);
@@ -1281,10 +1284,12 @@
   <div class="row">
     <div class="emblem-wrap" id="emblemWrap"></div>
     <div>
-      <h1>Station 12 · B-Shift</h1>
+      <h1 id="appTitle">Station 12 · B-Shift</h1>
       <div class="sub"><span style="opacity:0.75;">Battalion 5 · Special Ops · </span><span id="dateline">—</span></div>
     </div>
-    <span class="badge" id="shiftBadge">B</span>
+    <div class="shift-toggle" id="shiftToggle" role="group" aria-label="Shift">
+      <button type="button" data-shift="A">A</button><button type="button" data-shift="B">B</button><button type="button" data-shift="C">C</button>
+    </div>
   </div>
   <div style="margin-top:10px;">
     <a href="swap.html" style="display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.18);border-radius:8px;color:white;font-size:13px;font-weight:700;padding:7px 12px;text-decoration:none;letter-spacing:0.02em;">
@@ -1793,13 +1798,13 @@
           </label>
         </div>
         <p style="color:var(--muted); font-size:12px; margin-top:14px; padding: 0 4px;">
-          <strong>How fairness works:</strong> Each shift, the rotation picks whoever's present with the lowest count. Detailed-off members are skipped automatically (count doesn't move → catches up naturally on return). Lt. Martin and Sgt. Glover are <em>exempt</em>.
+          <strong>How fairness works:</strong> Each shift, the rotation picks whoever's present with the lowest count. Detailed-off members are skipped automatically (count doesn't move → catches up naturally on return). <span id="exemptNames">Lt. Martin and Sgt. Glover</span> are <em>exempt</em>.
           <br><br>
           <strong>Tiebreaker chain</strong> (when two crew are tied at lowest count):
           <ol style="margin:6px 0 0 20px; padding:0; color:var(--muted);">
             <li><strong>Detail break:</strong> if one of the tied crew was detailed off last shift, they lose the tie (give them a breather).</li>
             <li><strong>Medic break (watch/backup only):</strong> medics on Rescue lose ties — they're acting officer, so the non-medic takes it.</li>
-            <li><strong>Newest first:</strong> if still tied, newest member takes it (Kearns → Smart → Bentley → Holt → Andrews).</li>
+            <li><strong>Newest first:</strong> if still tied, newest member takes it (<span id="newestOrder">Kearns → Smart → Bentley → Holt → Andrews</span>).</li>
           </ol>
           <br>
           <strong>Backup Watch:</strong> Always from the <em>opposite rig</em> of primary. Uses today's lineup, so if you put Bentley on Engine for the night, the algorithm respects that.
@@ -1839,12 +1844,42 @@
 // Data model
 // ────────────────────────────────────────────────────────────────────
 
-const STORAGE_KEY = "station12-bshift-rotation-v1";
+// Each shift (A / B / C) keeps its own crew, counts and history on the device.
+const SHIFT_KEY = "station12-shift";
+const SHIFT = (() => { try { const v = localStorage.getItem(SHIFT_KEY); return ["A","B","C"].includes(v) ? v : "B"; } catch (_) { return "B"; } })();
+const STORAGE_KEY = `station12-${SHIFT.toLowerCase()}shift-rotation-v1`;
+
+// Default rosters from the Engine Co. 12 board (seniority = order on the board).
+const m_ = (id, name, seniority, o = {}) => ({ id, name, seniority, exempt: false, rig: "engine", isMedic: false, isCook: false, isRookie: false, ...o });
+const ROSTERS = {
+  A: [
+    m_("lynn", "Lynn", 1), m_("jacob", "Jacob", 2), m_("easterwood", "Easterwood", 3),
+    m_("henry", "Henry", 4, { isRookie: true }),
+    m_("finnegan", "Finnegan", 0, { exempt: true }),
+    m_("sumlin", "Sumlin Jr.", 0, { exempt: true }),
+    m_("bowen", "Lt. Bowen", 0, { exempt: true, rig: "rescue" }),
+  ],
+  B: [
+    m_("andrews", "Andrews", 1),
+    m_("holt", "Holt", 2, { isCook: true }),
+    m_("bentley", "Bentley", 3, { rig: "rescue", isMedic: true }),
+    m_("smart", "Smart", 4),
+    m_("kearns", "Kearns", 5, { isRookie: true }),
+    m_("martin", "Lt. Martin", 0, { exempt: true }),
+    m_("glover", "Sgt. Glover", 0, { exempt: true, isMedic: true }),
+  ],
+  C: [
+    m_("white", "White", 1), m_("gregg", "Gregg", 2), m_("holcombe", "Holcombe", 3),
+    m_("thomas", "Thomas", 4, { rig: "rescue", isMedic: true }),
+    m_("camp", "Camp", 5, { isRookie: true }),
+    m_("jones", "Jones", 0, { exempt: true }),
+  ],
+};
 
 const ROTATIONS = [
   { id: "watch",       label: "Watch",        icon: "🛏️", desc: "Day room / doors / phone / intercom" },
   { id: "backupWatch", label: "Backup Watch", icon: "🛟", desc: "Opposite-rig cover when primary's truck rolls out", dependsOnWatch: true },
-  { id: "meals",       label: "Meals",        icon: "🍳", desc: "Cook for the shift (Holt by default)" },
+  { id: "meals",       label: "Meals",        icon: "🍳", desc: "Cook for the shift (designated cook by default)" },
 ];
 
 const RIGS = {
@@ -1857,15 +1892,7 @@ function defaultState() {
   // Rig: default rig (Engine 12 or Rescue 12). Can be overridden per shift via dailyRigs.
   // isMedic: medics (paramedics). They take watch like anyone else but lose tiebreakers.
   // isCook: designated cook — auto-picked for meals when present.
-  const crew = [
-    { id: "andrews",  name: "Andrews",     seniority: 1, exempt: false, rig: "engine", isMedic: false, isCook: false, isRookie: false },
-    { id: "holt",     name: "Holt",        seniority: 2, exempt: false, rig: "engine", isMedic: false, isCook: true,  isRookie: false },
-    { id: "bentley",  name: "Bentley",     seniority: 3, exempt: false, rig: "rescue", isMedic: true,  isCook: false, isRookie: false },
-    { id: "smart",    name: "Smart",       seniority: 4, exempt: false, rig: "engine", isMedic: false, isCook: false, isRookie: false },
-    { id: "kearns",   name: "Kearns",      seniority: 5, exempt: false, rig: "engine", isMedic: false, isCook: false, isRookie: true  },
-    { id: "martin",   name: "Lt. Martin",  seniority: 0, exempt: true,  rig: "engine", isMedic: false, isCook: false, isRookie: false },
-    { id: "glover",   name: "Sgt. Glover", seniority: 0, exempt: true,  rig: "engine", isMedic: true,  isCook: false, isRookie: false },
-  ];
+  const crew = ROSTERS[SHIFT].map(m => ({ ...m }));
   const rotations = {};
   for (const r of ROTATIONS) {
     rotations[r.id] = { counts: {}, lastDate: {} };
@@ -1883,7 +1910,7 @@ function defaultState() {
       // Birmingham Fire & Rescue special-events schedule, Station 12 B-shift.
       // B-shift cycle: every 3rd day starting (confirmed) Sun 2026-05-24.
       // Extracted from the BFRS May/June 2026 calendar photo.
-      "2026-06-08": ["holt"],   // Mon
+      ...(SHIFT === "B" ? { "2026-06-08": ["holt"] } : {}),   // Mon
     },
     fillIns: [],
     detailOuts: [],
@@ -1907,7 +1934,7 @@ function loadState() {
       if (!("rig" in m)) m.rig = /sgt|martin|engine/i.test(m.name) ? "engine" : "engine";
     }
     // Migrate: isMedic + isCook (one-time apply of Station 12 defaults if absent)
-    const needsMedicSeed = parsed.crew.every(m => !("isMedic" in m));
+    const needsMedicSeed = SHIFT === "B" && parsed.crew.every(m => !("isMedic" in m));
     if (needsMedicSeed) {
       for (const m of parsed.crew) {
         m.isMedic = false;
@@ -1925,14 +1952,14 @@ function loadState() {
     for (const m of parsed.crew) {
       if (!("isMedic" in m)) m.isMedic = false;
       if (!("isCook" in m))  m.isCook  = false;
-      if (!("isRookie" in m)) m.isRookie = m.id === "kearns";
+      if (!("isRookie" in m)) m.isRookie = SHIFT === "B" && m.id === "kearns";
       if (m.id === "andrews" && m.name === "Cam Andrews") m.name = "Andrews";
     }
     if (!parsed.kellyDays)        parsed.kellyDays = {};
     // One-time roster update (Oct 2026): Wilson no longer employed; rookie
     // Leena Kearns takes over the rookie spot. Smart stays on the crew.
     // (An earlier build briefly removed Smart and gave Kearns his counts — undo that.)
-    if (parsed.rosterRev !== "2026-10-kearns-v2") {
+    if (SHIFT === "B" && parsed.rosterRev !== "2026-10-kearns-v2") {
       const hadV1 = parsed.rosterRev === "2026-10-kearns";
       parsed.crew = parsed.crew.filter(m => m.id !== "wilson");
       parsed.presence = (parsed.presence || []).filter(id => id !== "wilson");
@@ -1984,7 +2011,7 @@ function loadState() {
     // One-time migration: drop placeholder Kelly days that were on non-B-shift dates,
     // then merge in the real BFRS schedule from defaults. Anything the user added via
     // the Settings UI is preserved.
-    if (!parsed.kellyDaysSeed) {
+    if (SHIFT === "B" && !parsed.kellyDaysSeed) {
       const DEPRECATED = { "2026-06-09": "smart", "2026-06-12": "wilson", "2026-06-24": "glover" };
       for (const [date, id] of Object.entries(DEPRECATED)) {
         if (parsed.kellyDays[date]) {
@@ -2309,13 +2336,30 @@ const DEFAULT_EMBLEM_SVG = `
   <circle cx="100" cy="100" r="80" fill="none" stroke="#f5c518" stroke-width="1.5"/>
   <text x="100" y="48" text-anchor="middle" font-family="-apple-system, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#d62828">STATION</text>
   <text x="100" y="130" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="92" font-weight="900" fill="#f5c518">12</text>
-  <text x="100" y="162" text-anchor="middle" font-family="-apple-system, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="4" fill="#fff">B SHIFT</text>
+  <text x="100" y="162" text-anchor="middle" font-family="-apple-system, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="4" fill="#fff">${SHIFT} SHIFT</text>
   <text x="100" y="178" text-anchor="middle" font-family="-apple-system, Arial, sans-serif" font-size="8" font-weight="500" letter-spacing="2" fill="#9aa0a6">BFRS</text>
 </svg>`;
 
 let revealedThisSession = false;
 
+function renderShiftText() {
+  document.title = `Station 12 ${SHIFT}-Shift · Watch Rotation`;
+  const t = document.getElementById("appTitle"); if (t) t.textContent = `Station 12 · ${SHIFT}-Shift`;
+  document.querySelectorAll("#shiftToggle button").forEach(b => b.classList.toggle("on", b.dataset.shift === SHIFT));
+  const ex = state.crew.filter(m => m.exempt).map(m => m.name);
+  const exEl = document.getElementById("exemptNames");
+  if (exEl) exEl.textContent = ex.length ? ex.join(", ").replace(/, ([^,]*)$/, " and $1") : "No one";
+  const nw = document.getElementById("newestOrder");
+  if (nw) nw.textContent = state.crew.filter(m => !m.exempt).sort((a, b) => b.seniority - a.seniority).map(m => m.name).join(" → ");
+}
+document.querySelectorAll("#shiftToggle button").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.shift === SHIFT) return;
+  try { localStorage.setItem(SHIFT_KEY, b.dataset.shift); } catch (_) {}
+  location.reload();
+}));
+
 function render() {
+  renderShiftText();
   renderEmblem();
   renderDateline();
   renderLineup();
@@ -2903,7 +2947,7 @@ function undoLastShift() {
 function buildShareText({ fromConfirmed = false } = {}) {
   const date = todayISO();
   const lines = [];
-  lines.push(`🚒 Station 12 · B-Shift · Battalion 5 — ${prettyDate(date)}`);
+  lines.push(`🚒 Station 12 · ${SHIFT}-Shift · Battalion 5 — ${prettyDate(date)}`);
   lines.push("━━━━━━━━━━━━━━━━━━━");
 
   // Use confirmed history if available for today; else live picks + live rigs
@@ -2983,7 +3027,7 @@ async function shareText() {
   const text = document.getElementById("modalText").value;
   if (navigator.share) {
     try {
-      await navigator.share({ title: "Station 12 B-Shift", text });
+      await navigator.share({ title: `Station 12 ${SHIFT}-Shift`, text });
       return;
     } catch (e) { /* user cancelled, fall through */ }
   }
@@ -3082,7 +3126,7 @@ function exportData() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `station12-bshift-${todayISO()}.json`;
+  a.download = `station12-${SHIFT.toLowerCase()}shift-${todayISO()}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast("Data exported");

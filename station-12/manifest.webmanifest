@@ -1,7 +1,7 @@
 {
-  "name": "Station 12 B-Shift Watch Rotation",
+  "name": "Station 12 Watch Rotation",
   "short_name": "Station 12",
-  "description": "Birmingham Fire & Rescue Station 12 B-shift watch rotation tracker",
+  "description": "Birmingham Fire & Rescue Station 12 watch rotation tracker (A, B, C shifts)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

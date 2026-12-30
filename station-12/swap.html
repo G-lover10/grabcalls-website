@@ -1499,7 +1499,7 @@ function exitReswapMode() {
 // ── Share App link ───────────────────────────────────────────────
 document.getElementById("shareAppBtn").addEventListener("click", () => {
   const url = "https://g-lover10.github.io/grabcalls-website/station-12/swap.html";
-  const text = "🚒 E12 Truck Swap Checklist — Station 12 B-Shift\nTap the link, then add to your home screen so it's ready next time E12 goes OOS.";
+  const text = "🚒 E12 Truck Swap Checklist — Station 12\nTap the link, then add to your home screen so it's ready next time E12 goes OOS.";
   if (navigator.share) {
     navigator.share({ title: "E12 Truck Swap — Station 12", text, url }).catch(() => {});
   } else {
