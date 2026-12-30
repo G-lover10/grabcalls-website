@@ -1872,7 +1872,7 @@ const ROSTERS = {
     m_("white", "White", 1), m_("gregg", "Gregg", 2), m_("holcombe", "Holcombe", 3),
     m_("thomas", "Thomas", 4, { rig: "rescue", isMedic: true }),
     m_("camp", "Camp", 5, { isRookie: true }),
-    m_("jones", "Jones", 0, { exempt: true }),
+    m_("jones", "Capt. Jones", 0, { exempt: true }),
   ],
 };
 
@@ -1954,6 +1954,7 @@ function loadState() {
       if (!("isCook" in m))  m.isCook  = false;
       if (!("isRookie" in m)) m.isRookie = SHIFT === "B" && m.id === "kearns";
       if (m.id === "andrews" && m.name === "Cam Andrews") m.name = "Andrews";
+      if (SHIFT === "C" && m.id === "jones" && m.name === "Jones") m.name = "Capt. Jones";
     }
     if (!parsed.kellyDays)        parsed.kellyDays = {};
     // One-time roster update (Oct 2026): Wilson no longer employed; rookie
@@ -2518,7 +2519,7 @@ function renderLineup() {
     const isKellyToday = (state.kellyDays[todayISO()] || []).includes(m.id);
     const detailOut = state.detailOuts.find(d => d.id === m.id);
     const badges = [];
-    if (m.exempt) badges.push(`<span class="badge-mini officer">${/sgt/i.test(m.name) ? "SGT" : "LT"}</span>`);
+    if (m.exempt) badges.push(`<span class="badge-mini officer">${/\bcapt/i.test(m.name) ? "CAPT" : /\bsgt/i.test(m.name) ? "SGT" : /\blt\b/i.test(m.name) ? "LT" : "OFFICER"}</span>`);
     if (m.isFillIn) badges.push(`<span class="badge-mini fillin">🤝 FILL-IN</span>`);
     if (m.isMedic)  badges.push(`<span class="badge-mini medic">⚕ MEDIC</span>`);
     if (m.isCook)   badges.push(`<span class="badge-mini cook">👨‍🍳 COOK</span>`);
