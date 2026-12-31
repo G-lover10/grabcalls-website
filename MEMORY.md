@@ -66,8 +66,7 @@ Rolling session log across all Claude sessions. Read at session start (step 3 of
 | `TWILIO_PHONE_SID` | twilio.com → Phone Numbers → (205) 605-9842 → SID (starts with PN) |
 
 ### After Setup
-- Add `BLAND_INBOUND_URL` = printed by the workflow to GitHub Secrets — enables voice-watchdog to auto-recover if Bland goes down
-- Voice watchdog already built and running every 2 hours — it will auto-switch to Bland if n8n is ever checked again
+- Voice watchdog **removed Dec 31, 2026** at Eric's request. None of its 939 runs passed. The latest runs crashed on a missing `nodemailer` module before checking anything, and its Twilio/Bland secrets were empty. n8n has no voice workflow for it to guard.
 - Hetzner can be canceled (RealOrAI is the only remaining dependency — still blocked on SSH)
 
 ### Next 3 Priority Actions

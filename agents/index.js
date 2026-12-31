@@ -10,7 +10,6 @@ const { runDailyBrief } = require('./tasks/daily-brief');
 const { researchProspects, deepResearch, writeOutreachEmail, analyzeCampaignIdeas } = require('./tasks/grabcalls-research');
 const { runOutreachPipeline } = require('./tasks/outreach-pipeline');
 const { runFollowUpPipeline } = require('./tasks/followup-pipeline');
-const { runVoiceWatchdog } = require('./tasks/voice-watchdog');
 const { MODELS, callModel } = require('./models');
 
 const task = process.argv[2] || 'daily-brief';
@@ -18,8 +17,7 @@ const arg1 = process.argv[3] || '';
 const arg2 = process.argv[4] || '';
 
 async function main() {
-  // voice-watchdog never calls an OpenRouter model (n8n/Twilio/Bland only) — don't gate it on this key
-  if (task !== 'voice-watchdog' && !process.env.OPENROUTER_API_KEY) {
+  if (!process.env.OPENROUTER_API_KEY) {
     console.error('ERROR: OPENROUTER_API_KEY not set. Add it as a GitHub secret or env var.');
     process.exit(1);
   }
@@ -71,11 +69,6 @@ async function main() {
         break;
       }
 
-      case 'voice-watchdog': {
-        await runVoiceWatchdog();
-        break;
-      }
-
       case 'campaign-analysis': {
         const analysis = await analyzeCampaignIdeas();
         console.log('\n=== CAMPAIGN ANALYSIS ===\n' + analysis);
@@ -99,7 +92,7 @@ async function main() {
 
       default:
         console.error(`Unknown task: ${task}`);
-        console.error('Available: daily-brief, outreach-pipeline, followup-pipeline, voice-watchdog, research, deep-research, outreach, campaign-analysis, test');
+        console.error('Available: daily-brief, outreach-pipeline, followup-pipeline, research, deep-research, outreach, campaign-analysis, test');
         process.exit(1);
     }
   } catch (err) {
