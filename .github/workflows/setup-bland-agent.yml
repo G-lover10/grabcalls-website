@@ -9,8 +9,8 @@ name: GrabCalls — Setup Bland.ai Voice Agent
 #   TWILIO_AUTH_TOKEN     — twilio.com console → Account Info
 #   TWILIO_PHONE_SID      — twilio.com → Phone Numbers → (205) 605-9842 → SID (starts with PN)
 #
-# After run: copy the printed BLAND_INBOUND_URL and add it as BLAND_INBOUND_URL secret.
-# The voice-watchdog will then auto-recover Bland if it ever goes down.
+# After run: the script prints BLAND_INBOUND_URL. Nothing in this repo reads it as a secret any more
+# (the voice-watchdog that used it was removed Dec 31, 2026).
 
 on:
   workflow_dispatch:
