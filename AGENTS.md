@@ -16,7 +16,6 @@ grabcalls-website/
 │   │   └── grabcalls-research.js  # researchProspects, deepResearch, writeOutreachEmail, analyzeCampaignIdeas
 │   └── package.json          # Zero external dependencies (native fetch only)
 ├── .github/workflows/
-│   ├── agent-daily.yml       # Cron 8:15am CT — manual tasks via workflow_dispatch
 │   └── grabcalls-health.yml  # Cron 8:07am CT — uptime check
 ├── CLAUDE.md                 # Global context (read first)
 ├── AGENTS.md                 # This file — project context
@@ -25,18 +24,18 @@ grabcalls-website/
 
 ## Agent Task System
 All tasks run via: `node agents/index.js <task>`  
-Trigger from: GitHub Actions → GrabCalls Daily Agent → Run workflow → select task
+The GitHub "GrabCalls Daily Agent" workflow that ran these was removed Dec 31, 2026 (failing daily since Aug 16). Run them from a command line.
 
 | Task | Model | Auto/Manual | Purpose |
 |------|-------|-------------|--------|
-| `daily-brief` | Ling-1T + Sonnet | AUTO 8:15am CT | Extract ideas → synthesize GrabCalls actions → write to Brain |
+| `daily-brief` | Ling-1T + Sonnet | Manual (schedule removed Dec 31, 2026) | Extract ideas → synthesize GrabCalls actions → write to Brain |
 | `research "type" location` | Sonnet | Manual | Sales angles, pain points, outreach sequence for any biz type |
 | `outreach "Biz" "type"` | Laguna M.1 (free) | Manual | Cold email, CTA to (205) 605-9842 |
 | `campaign-analysis` | Ling-1T (free) | Manual | Score 10 outreach channels for first paying client |
 | `deep-research "topic"` | **Fable 5 ($$$$)** | **Human trigger only** | Long-horizon strategy — costs significantly more, warn before using |
 | `test` | All 5 models | Manual | Ping all models via OpenRouter — verify OPENROUTER_API_KEY is working |
 
-**Fable 5 gate:** `deep-research` must only be triggered manually by the user via GitHub Actions → Run workflow → select "deep-research". Never call it from scheduled or automated flows.
+**Fable 5 gate:** `deep-research` must only be triggered manually by the user. Never call it from scheduled or automated flows.
 
 ## GitHub Actions Secrets
 | Secret | Status | Action Required |
@@ -44,7 +43,7 @@ Trigger from: GitHub Actions → GrabCalls Daily Agent → Run workflow → sele
 | `OPENROUTER_API_KEY` | ✅ SET | None |
 | `NOTION_TOKEN` | ❌ NOT SET | Add via GitHub → Settings → Secrets → Actions → New secret |
 
-Adding `NOTION_TOKEN` enables the daily agent to write summaries to Notion Brain automatically.
+`NOTION_TOKEN` was only used by the daily agent workflow, removed Dec 31, 2026. No workflow reads it now.
 
 ## Coding Rules (This Repo)
 - **Runtime:** Node.js 18+ only

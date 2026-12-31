@@ -43,7 +43,7 @@ All models route through OpenRouter. Key: `OPENROUTER_API_KEY` in GitHub Secrets
 ## System Status (Cross-Project)
 | System | Status | Notes |
 |--------|--------|-------|
-| GitHub Actions (3 workflows) | ✅ LIVE | Daily agent 8:15am CT, health check 8:07am CT, deploy |
+| GitHub Actions | ✅ LIVE | Health check, outreach pipeline, follow-up pipeline, deploy. Daily agent and voice watchdog removed Dec 31, 2026 |
 | grabcalls.com (Cloudflare Pages) | ✅ LIVE | Auto-deploys on push to main |
 | ListSnap (list-snap.netlify.app) | ✅ LIVE | eBay posting built; user token may be expired |
 | Notion Master Brain | ✅ LIVE | ID: 3629f925-93e5-814e-a7c8-dc4e1d4c93e7 |
