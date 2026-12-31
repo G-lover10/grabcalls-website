@@ -118,7 +118,7 @@ Rolling session log across all Claude sessions. Read at session start (step 3 of
 
 ### Built & Deployed
 - **Mission Control v6** → grabcalls.com/mission-control/ — PR #9 merged to main, live. 7 tabs: Overview, Systems, Agents, Tasks, Projects, Pipeline, Brain.
-- **agents/ system** — daily-brief, research, outreach, campaign-analysis, deep-research, test. Live on main, fires 8:15am CT.
+- **agents/ system** — daily-brief, research, outreach, campaign-analysis, deep-research, test. The 8:15am CT workflow (`agent-daily.yml`) was **removed Dec 31, 2026** at Eric's request: it failed every day since Aug 16 on a missing `nodemailer` module. The task code is still in `agents/`.
 - **CLAUDE.md** — full global context layer: startup protocol, model routing, locked decisions, system status, Notion fallback, OPENROUTER error behavior
 - **AGENTS.md** — project context layer: architecture, task system with auto/manual flags, coding rules, business context
 - **MEMORY.md** — this file. Rolling session log, decisions with WHY column.
